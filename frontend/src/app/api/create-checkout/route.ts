@@ -6,10 +6,12 @@ import { gerarPixEstatico } from "@/lib/pix";
 
 const PURCHASES_PATH = path.join(process.cwd(), "src/data/purchases.json");
 
-// Pix key
-const PIX_KEY = "010d0101-9109-4cd1-bf05-cad25bebd1d2";
-const PIX_MERCHANT = "CURSO ERC20";
-const PIX_CITY = "SAO PAULO";
+// Pix key / BTC address lidos de variável de ambiente (nunca explícitos no código)
+const PIX_KEY = process.env.PIX_STATIC_KEY || "";
+const PIX_MERCHANT = process.env.PIX_MERCHANT || "CURSO ERC20";
+const PIX_CITY = process.env.PIX_CITY || "SAO PAULO";
+const BTC_STATIC_ADDRESS = process.env.BTC_STATIC_ADDRESS || "";
+const LN_STATIC_INVOICE = process.env.LN_STATIC_INVOICE || "";
 
 function savePurchase(data: {
   id: string;
@@ -103,10 +105,18 @@ export async function POST(request: Request) {
 
     // ---- BITCOIN / LIGHTNING (estático) ----
     if (method === "bipa") {
+      if (!BTC_STATIC_ADDRESS) {
+        return NextResponse.json(
+          { error: "Pagamento Bitcoin indisponível no momento." },
+          { status: 503 },
+        );
+      }
       const purchaseId = `btc_${Date.now()}`;
-      const btcAddress = "bc1q0em9vfr2x3t9765cchdfr04s2ztcy6lkk435z0";
-      const lightningInvoice = "lnbc1p4yh2aepp5ua82h6cqnavh5l2wtv96ueq43dqlhr5lcd7dyl25mszhp9gy8juqdqqcqzzsxqrrsssp50y2xzsfr20mqpqnzutltaxum3y6y4pmwwlm47ye2uc0fngcmjpxs9qxpqysgqy936llmgsvga2xgqnhfg4e99e5aqzcrdqrw9xyf6er5027mv9zcqvmttwprgskn0r6n6kt6xjeujtj5cjyl2me28lazugew0r7rhmcgqc99snq";
-      const bip21Uri = `bitcoin:${btcAddress}?amount=0&lightning=${lightningInvoice}`;
+      const btcAddress = BTC_STATIC_ADDRESS;
+      const lightningInvoice = LN_STATIC_INVOICE;
+      const bip21Uri = lightningInvoice
+        ? `bitcoin:${btcAddress}?amount=0&lightning=${lightningInvoice}`
+        : `bitcoin:${btcAddress}`;
 
       // Tenta salvar localmente
       try {
@@ -145,6 +155,12 @@ export async function POST(request: Request) {
 
     // ---- PIX ----
     if (method === "pix") {
+      if (!PIX_KEY) {
+        return NextResponse.json(
+          { error: "Chave Pix manual não configurada no servidor." },
+          { status: 503 },
+        );
+      }
       const purchaseId = `pix_${Date.now()}`;
       const pixPayload = gerarPixEstatico({
         chave: PIX_KEY,
@@ -189,7 +205,14 @@ export async function POST(request: Request) {
       });
     }
 
-    // ---- DEMO MODE ----
+    // ---- DEMO MODE (somente fora de produção e quando explicitamente pedido) ----
+    if (method !== "demo" || process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Método de pagamento inválido." },
+        { status: 400 },
+      );
+    }
+
     const purchaseId = `demo_${Date.now()}`;
     savePurchase({
       id: purchaseId,

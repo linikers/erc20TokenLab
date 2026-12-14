@@ -56,14 +56,17 @@ export async function GET(request: Request) {
     readFileSync(purchasesPath, "utf-8"),
   ) as Array<CompraLocal>;
 
-  const valid = purchases.some(
+  const matched = purchases.filter(
     (p) =>
-      (purchaseId && p.id === purchaseId && p.status === "approved") ||
-      (email && p.email === email && p.status === "approved"),
+      p.status === "approved" &&
+      ((purchaseId && p.id === purchaseId) || (email && p.email === email)),
   );
+  const valid = matched.length > 0;
 
   return NextResponse.json({
     valid,
-    purchases: valid ? purchases.filter((p) => p.status === "approved") : [],
+    purchases: valid
+      ? matched.map((p) => ({ id: p.id, status: p.status }))
+      : [],
   });
 }

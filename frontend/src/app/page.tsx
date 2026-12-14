@@ -40,6 +40,16 @@ export default function Home() {
   const [btcData, setBtcData] = useState<{ btc_address: string; lightning_invoice: string; bip21_uri: string; btc_amount_brl: number; id: string; instructions: string } | null>(null);
   const [pago, setPago] = useState(false);
   const [referrer, setReferrer] = useState("");
+  const [callPreview, setCallPreview] = useState<"balanceOf" | "transfer" | "approve">("balanceOf");
+
+  const CHAMADAS_PREVIEW: Record<"balanceOf" | "transfer" | "approve", string> = {
+    balanceOf:
+      'await contract.balanceOf("0x71C...89A")\n→ 12.500,00 TLAB (confirmado no bloco #7812044)',
+    transfer:
+      'await contract.transfer("0x9F2...11B", parseUnits("250", 18))\n→ tx 0x84a1...e902 · evento Transfer emitido',
+    approve:
+      'await contract.approve(spender, parseUnits("1000", 18))\n→ Allowance atualizado · evento Approval',
+  };
 
   const cpfDigitos = checkoutCpf.replace(/\D/g, "");
   // Os provedores exigem o CPF do comprador (PagBank: customer.tax_id) para criar a cobrança.
@@ -204,61 +214,153 @@ export default function Home() {
   }, [pixData]);
 
   return (
-    <div className="space-y-24 pb-24">
-      {/* Hero Section */}
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8">
-        <div className="space-y-4">
-          <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight">
-            Bem-vindo ao{" "}
-            <span className="bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">
-              ERC20 Token Lab
+    <div className="space-y-16 pb-20">
+      {/* Hero em 2 colunas com prova ao vivo do contrato + 3 cards específicos */}
+      <div className="space-y-8 pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5 text-left">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              LABORATÓRIO PRÁTICO · REDE DE TESTE + CURSOS DIRETO NO CÓDIGO
             </span>
-          </h1>
-          <p className="text-xl text-neutral-400 max-w-2xl mx-auto">
-            Crie, gerencie e transfira seus próprios tokens ERC20 com
-            facilidade e segurança. Uma plataforma completa para experimentar o
-            ecossistema Web3.
-          </p>
+
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
+              Suba seu contrato{" "}
+              <span className="bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">
+                ERC-20
+              </span>
+              , conecte a carteira e cobre em{" "}
+              <span className="bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">
+                Pix e Bitcoin
+              </span>
+              .
+            </h1>
+
+            <p className="text-base sm:text-lg text-neutral-400 max-w-xl leading-relaxed">
+              Sem teoria solta: um DApp Next.js + Ethers.js ligado a um contrato real em
+              Solidity, com as chamadas abertas ao lado para você testar e replicar no seu
+              projeto.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="#cursos"
+                className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-extrabold rounded-xl text-sm transition-all"
+              >
+                Começar pelo curso · R$ 19
+              </a>
+              <a
+                href="/token"
+                className="px-5 py-3 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-neutral-100 font-semibold rounded-xl text-sm transition-all"
+              >
+                Abrir DApp ao vivo →
+              </a>
+            </div>
+
+            <div className="flex flex-wrap gap-6 pt-3 border-t border-white/10 text-xs font-mono text-neutral-400">
+              <span>
+                <strong className="text-neutral-100">3 cursos</strong> práticos
+              </span>
+              <span>
+                <strong className="text-neutral-100">Pix automático</strong> + Lightning
+              </span>
+              <span>
+                <strong className="text-neutral-100">Código-fonte</strong> incluído
+              </span>
+            </div>
+          </div>
+
+          {/* Painel direito: prova visual interativa do contrato */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-neutral-900/90 border border-white/10 overflow-hidden font-mono shadow-2xl">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-white/[0.03] border-b border-white/10 text-xs text-neutral-400">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-neutral-700"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-neutral-700"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-neutral-700"></span>
+                </div>
+                <span>TokenLab.sol · Sepolia Testnet</span>
+                <span className="text-emerald-400">● compilado</span>
+              </div>
+
+              <div className="p-4 space-y-2 text-xs">
+                <div className="flex justify-between py-1.5 border-b border-dashed border-white/10">
+                  <span className="text-neutral-500">Contrato</span>
+                  <span className="text-emerald-400 font-bold">
+                    ERC20 (&quot;TokenLab&quot;, &quot;TLAB&quot;)
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-dashed border-white/10">
+                  <span className="text-neutral-500">Supply inicial</span>
+                  <span className="text-emerald-400 font-bold">1.000.000 TLAB (18 dec)</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-dashed border-white/10">
+                  <span className="text-neutral-500">Stack</span>
+                  <span className="text-neutral-200">Next.js · Ethers v6 · Hardhat</span>
+                </div>
+
+                <pre className="mt-2 p-3 rounded-xl bg-neutral-950 border border-white/10 text-blue-300 text-[11px] leading-relaxed whitespace-pre-wrap">
+                  {CHAMADAS_PREVIEW[callPreview]}
+                </pre>
+
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  {(["balanceOf", "transfer", "approve"] as const).map((fn) => (
+                    <button
+                      key={fn}
+                      type="button"
+                      onClick={() => setCallPreview(fn)}
+                      className={`py-2 px-2 rounded-lg text-[11px] font-mono border transition-all ${
+                        callPreview === fn
+                          ? "bg-emerald-500/15 border-emerald-400/50 text-emerald-300 font-bold"
+                          : "bg-white/[0.03] border-white/10 text-neutral-300 hover:border-emerald-400/40"
+                      }`}
+                    >
+                      {fn}()
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-4">
-          <a
-            href="/token"
-            className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-all"
-          >
-            Explorar Token
-          </a>
-          <a
-            href="/how-to-use"
-            className="px-8 py-3 bg-neutral-800 hover:bg-neutral-700 text-white font-bold rounded-lg transition-all"
-          >
-            Como Funciona
-          </a>
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 text-left">
+          <div className="p-5 bg-white/[0.03] border border-white/10 rounded-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">Leitura on-chain</h3>
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/25">
+                balanceOf · totalSupply
+              </span>
+            </div>
+            <p className="text-neutral-400 text-xs leading-relaxed">
+              Saldo, casas decimais, símbolo e eventos Transfer lidos direto do provedor da
+              carteira em tempo real.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 text-left max-w-5xl">
-          <div className="p-6 bg-white/5 border border-white/10 rounded-xl">
-            <h3 className="text-lg font-bold mb-2 text-blue-400">
-              Gerenciamento
-            </h3>
-            <p className="text-neutral-400 text-sm">
-              Visualize o saldo e informações principais do seu token em tempo
-              real.
+          <div className="p-5 bg-white/[0.03] border border-white/10 rounded-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">Envio e allowance</h3>
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/25">
+                transfer · approve
+              </span>
+            </div>
+            <p className="text-neutral-400 text-xs leading-relaxed">
+              Fluxo completo de assinatura no MetaMask com tratamento de erro de gas, rede
+              incorreta e rejeição do usuário.
             </p>
           </div>
-          <div className="p-6 bg-white/5 border border-white/10 rounded-xl">
-            <h3 className="text-lg font-bold mb-2 text-purple-400">
-              Transferência
-            </h3>
-            <p className="text-neutral-400 text-sm">
-              Envie tokens para qualquer endereço com apenas alguns cliques.
-            </p>
-          </div>
-          <div className="p-6 bg-white/5 border border-white/10 rounded-xl">
-            <h3 className="text-lg font-bold mb-2 text-green-400">Seguro</h3>
-            <p className="text-neutral-400 text-sm">
-              Integração direta com MetaMask para transações seguras na
-              blockchain.
+
+          <div className="p-5 bg-white/[0.03] border border-white/10 rounded-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">Checkout sem intermediário</h3>
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                BR Code · Lightning
+              </span>
+            </div>
+            <p className="text-neutral-400 text-xs leading-relaxed">
+              Cobrança em Pix automático (webhook liberando acesso em 5s) e Bitcoin
+              on-chain/Lightning no mesmo produto.
             </p>
           </div>
         </div>
