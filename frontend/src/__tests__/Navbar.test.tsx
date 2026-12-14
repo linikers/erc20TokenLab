@@ -3,13 +3,11 @@ import Navbar from "@/components/Navbar";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as Web3Context from "@/context/Web3Context";
 
-// Mock next/navigation
 const mockUsePathname = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => mockUsePathname(),
 }));
 
-// Mock next/link — render as a plain <a> with the href
 vi.mock("next/link", () => ({
   default: ({
     children,
@@ -25,7 +23,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// Default mock return value for useWeb3
 const defaultWeb3Mock = {
   account: null,
   balance: "0",
@@ -55,29 +52,29 @@ describe("Navbar", () => {
     expect(screen.getByText("ERC20 Token Lab")).toBeInTheDocument();
   });
 
-  it("renders all navigation links (desktop + mobile)", () => {
+  it("renders primary and DApp navigation links (desktop + mobile) and hides Admin when disconnected", () => {
     render(<Navbar />);
     const expectedLinks = [
       "Home",
+      "Curso",
       "Dashboard",
       "Token",
       "Transfer",
       "Approve",
-      "Admin",
       "Como Usar",
       "Sobre",
     ];
     for (const link of expectedLinks) {
-      // Each link appears twice (desktop nav + mobile menu)
       const elements = screen.getAllByText(link);
       expect(elements.length).toBe(2);
     }
+    expect(screen.queryByText("Admin")).not.toBeInTheDocument();
+    expect(screen.getByText("Ferramentas DApp")).toBeInTheDocument();
   });
 
   it("highlights the active link based on pathname", () => {
     mockUsePathname.mockReturnValue("/about");
     render(<Navbar />);
-    // Both desktop and mobile links for "Sobre" should have href="/about"
     const sobreLinks = screen.getAllByText("Sobre");
     for (const link of sobreLinks) {
       expect(link.closest("a")).toHaveAttribute("href", "/about");
@@ -86,12 +83,11 @@ describe("Navbar", () => {
 
   it("shows connect button when not connected", () => {
     render(<Navbar />);
-    // Desktop "Conectar" button + mobile "Conectar MetaMask" button
     expect(screen.getByText("Conectar")).toBeInTheDocument();
     expect(screen.getByText("Conectar MetaMask")).toBeInTheDocument();
   });
 
-  it("shows account info and disconnect button when connected", () => {
+  it("shows account info, Admin link and disconnect button when connected", () => {
     const connectedMock = {
       ...defaultWeb3Mock,
       account: "0x1234567890abcdef1234567890abcdef12345678",
@@ -101,10 +97,9 @@ describe("Navbar", () => {
     vi.mocked(Web3Context.useWeb3).mockReturnValue(connectedMock);
 
     render(<Navbar />);
-    // The truncated address appears twice (desktop + mobile)
     const addrElements = screen.getAllByText(/0x1234\.\.\.5678/);
     expect(addrElements.length).toBe(2);
-    // "Sair" only appears once (desktop disconnect button)
     expect(screen.getByText("Sair")).toBeInTheDocument();
+    expect(screen.getAllByText("Admin").length).toBe(2);
   });
 });

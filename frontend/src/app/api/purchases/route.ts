@@ -23,11 +23,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ purchases, total, revenue });
   }
 
-  // Public view: only approved
+  // Public view: nunca expõe lista de e-mails/nomes de compradores (apenas contagem)
   const approved = purchases.filter((p: any) => p.status === "approved");
   const total = approved.length;
-  const revenue = approved.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
-  return NextResponse.json({ purchases: approved, total, revenue });
+  return NextResponse.json({ purchases: [], total, revenue: 0 });
 }
 
 // Manual add (admin only)

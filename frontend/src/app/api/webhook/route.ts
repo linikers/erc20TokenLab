@@ -6,6 +6,11 @@ const PURCHASES_PATH = path.join(process.cwd(), "src/data/purchases.json");
 
 export async function POST(request: Request) {
   try {
+    const secret = process.env.WEBHOOK_SECRET;
+    const headerSecret = request.headers.get("x-webhook-secret");
+    if (!secret || headerSecret !== secret) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const url = new URL(request.url);
     const method = url.searchParams.get("method") || "pagbank";
     const body = await request.json();
